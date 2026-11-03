@@ -6,7 +6,48 @@ import {
   updateEmployeeSchema,
 } from "../schemas/employee.schema";
 import { parseId } from "../utils/parseId";
+import { getContext } from "../utils/requestContext";
 import { parseSoftDeleteStatus, softDeleteWhere, withStatus } from "../utils/softDelete";
+
+type EmploymentFilter = "current" | "left" | "all";
+
+/** current = still employed, left = a relieving date is set, all = both. */
+function parseEmployment(req: Request): EmploymentFilter | null {
+  const raw =
+    typeof req.query.employment === "string" ? req.query.employment.trim().toLowerCase() : "";
+  if (!raw || raw === "all") return "all";
+  if (raw === "current" || raw === "left") return raw;
+  return null;
+}
+
+function employmentWhere(employment: EmploymentFilter): Prisma.EmployeeWhereInput {
+  if (employment === "current") return { relievingDate: null };
+  if (employment === "left") return { relievingDate: { not: null } };
+  return {};
+}
+
+function relievingDateError(
+  relievingDate: Date | null | undefined,
+  joiningDate: Date | null | undefined
+): string | null {
+  if (relievingDate === undefined) return null;
+  if (getContext()?.workspace !== "HR") {
+    return "Relieving date can only be set in the Pratham International workspace.";
+  }
+  if (relievingDate && joiningDate && relievingDate < joiningDate) {
+    return "Relieving date cannot be before the joining date.";
+  }
+  return null;
+}
+
+function normalizeRelievingReason(
+  reason: string | null | undefined
+): string | null | undefined {
+  if (reason === undefined) return undefined;
+  if (reason === null) return null;
+  const trimmed = reason.trim();
+  return trimmed ? trimmed : null;
+}
 
 function normalizeOptionalEmail(email: string | null | undefined): string | null | undefined {
   if (email === undefined) return undefined;
@@ -24,14 +65,27 @@ export async function createEmployee(req: Request, res: Response) {
   const data = {
     ...parsed.data,
     email: normalizeOptionalEmail(parsed.data.email) ?? null,
+    relievingReason: normalizeRelievingReason(parsed.data.relievingReason) ?? null,
   };
+
+  if (data.relievingDate != null || data.relievingReason) {
+    const dateError = relievingDateError(data.relievingDate ?? null, data.joiningDate ?? null);
+    if (dateError) {
+      const statusCode = dateError.includes("Pratham International") ? 403 : 400;
+      return res.status(statusCode).json({ error: dateError });
+    }
+  }
+  if (data.relievingReason && !data.relievingDate) {
+    return res.status(400).json({ error: "Add a relieving date before saving a reason." });
+  }
 
   const employee = await prisma.employee.create({ data });
   return res.status(201).json(withStatus(employee));
 }
 
 /**
- * GET /api/employees?company=...&page&limit&search&status=active|inactive|all
+ * GET /api/employees?company=...&page&limit&search&status=active|inactive|all&employment=current|left|all
+ * `employment=left` is employees with a relieving date (still viewable; not soft-deleted).
  * `company` filters employees for Offer Letter / Salary Slip dropdowns.
  */
 export async function listEmployees(req: Request, res: Response) {
@@ -40,12 +94,19 @@ export async function listEmployees(req: Request, res: Response) {
   const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
   const company = typeof req.query.company === "string" ? req.query.company.trim() : "";
   const status = parseSoftDeleteStatus(req);
+  const employment = parseEmployment(req);
 
   if (!status) {
     return res.status(400).json({ error: "Invalid status. Use active, inactive, or all." });
   }
+  if (!employment) {
+    return res.status(400).json({ error: "Invalid employment. Use current, left, or all." });
+  }
 
-  const where: Prisma.EmployeeWhereInput = { ...softDeleteWhere(status) };
+  const where: Prisma.EmployeeWhereInput = {
+    ...softDeleteWhere(status),
+    ...employmentWhere(employment),
+  };
   if (company) {
     where.company = { equals: company, mode: "insensitive" };
   }
@@ -62,7 +123,10 @@ export async function listEmployees(req: Request, res: Response) {
     prisma.employee.count({ where }),
     prisma.employee.findMany({
       where,
-      orderBy: [{ name: "asc" }, { createdAt: "desc" }],
+      orderBy:
+        employment === "left"
+          ? [{ relievingDate: "desc" }, { name: "asc" }]
+          : [{ name: "asc" }, { createdAt: "desc" }],
       skip: (page - 1) * limit,
       take: limit,
     }),
@@ -101,6 +165,8 @@ export async function listEmployeesByCompany(req: Request, res: Response) {
       department: true,
       workLocation: true,
       joiningDate: true,
+      relievingDate: true,
+      relievingReason: true,
       annualCtc: true,
       uan: true,
       pfNumber: true,
@@ -593,6 +659,38 @@ export async function updateEmployee(req: Request, res: Response) {
     return res.status(404).json({
       error: 'Employee not found (inactive). Pass { "restore": true } to restore it.',
     });
+  }
+
+  if (rest.relievingReason !== undefined) {
+    rest.relievingReason = normalizeRelievingReason(rest.relievingReason) ?? null;
+  }
+
+  const touchingRelieving =
+    rest.relievingDate !== undefined || rest.relievingReason !== undefined;
+  if (touchingRelieving && getContext()?.workspace !== "HR") {
+    return res.status(403).json({
+      error: "Relieving date can only be set in the Pratham International workspace.",
+    });
+  }
+
+  if (rest.relievingDate !== undefined) {
+    const nextJoining = rest.joiningDate !== undefined ? rest.joiningDate : existing.joiningDate;
+    const dateError = relievingDateError(rest.relievingDate, nextJoining);
+    if (dateError) {
+      const statusCode = dateError.includes("Pratham International") ? 403 : 400;
+      return res.status(statusCode).json({ error: dateError });
+    }
+  }
+
+  const nextRelieving =
+    rest.relievingDate !== undefined ? rest.relievingDate : existing.relievingDate;
+  const nextReason =
+    rest.relievingReason !== undefined ? rest.relievingReason : existing.relievingReason;
+  if (touchingRelieving && !nextRelieving) {
+    if (nextReason && rest.relievingDate !== null) {
+      return res.status(400).json({ error: "Add a relieving date before saving a reason." });
+    }
+    rest.relievingReason = null;
   }
 
   const employee = await prisma.employee.update({

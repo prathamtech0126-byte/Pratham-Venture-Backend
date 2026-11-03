@@ -221,6 +221,7 @@ export async function getStats(req: AuthRequest, res: Response) {
     bondActive,
     bondInactive,
     employeeActive,
+    employeeLeft,
     employeeInactive,
     companyActive,
     companyInactive,
@@ -246,7 +247,8 @@ export async function getStats(req: AuthRequest, res: Response) {
     prisma.engagementLetter.count({ where: { deletedAt: { not: null } } }),
     prisma.bondRenewal.count({ where: { deletedAt: null } }),
     prisma.bondRenewal.count({ where: { deletedAt: { not: null } } }),
-    prisma.employee.count({ where: { deletedAt: null } }),
+    prisma.employee.count({ where: { deletedAt: null, relievingDate: null } }),
+    prisma.employee.count({ where: { deletedAt: null, relievingDate: { not: null } } }),
     prisma.employee.count({ where: { deletedAt: { not: null } } }),
     prisma.company.count({ where: { deletedAt: null } }),
     prisma.company.count({ where: { deletedAt: { not: null } } }),
@@ -312,8 +314,9 @@ export async function getStats(req: AuthRequest, res: Response) {
       inactive: bondInactive,
     },
     employees: {
-      total: employeeActive + employeeInactive,
+      total: employeeActive + employeeLeft + employeeInactive,
       active: employeeActive,
+      left: employeeLeft,
       inactive: employeeInactive,
     },
     companies: {

@@ -13,6 +13,8 @@ export const createEmployeeSchema = z.object({
   department: z.string().max(200).optional().nullable(),
   workLocation: z.string().max(300).optional().nullable(),
   joiningDate: optionalIsoDate,
+  relievingDate: optionalIsoDate,
+  relievingReason: z.string().max(500).optional().nullable(),
   annualCtc: z.number().nonnegative().optional().nullable(),
   uan: z.string().max(50).optional().nullable(),
   pfNumber: z.string().max(50).optional().nullable(),

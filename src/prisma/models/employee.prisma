@@ -10,6 +10,10 @@ model Employee {
   department                    String?
   workLocation                  String?
   joiningDate                   DateTime?
+  /// Set when the employee has left. HR workspace only. Distinct from soft-delete (deletedAt).
+  relievingDate                 DateTime?
+  /// Optional note for why they left. Cleared when the relieving date is cleared.
+  relievingReason               String?
   annualCtc                     Float?
   uan                           String?
   pfNumber                      String?
@@ -34,6 +38,8 @@ model Employee {
   @@index([name])
   @@index([employeeCode])
   @@index([deletedAt])
+  @@index([relievingDate])
   @@index([workspace, deletedAt])
+  @@index([workspace, relievingDate])
   @@index([company, deletedAt])
 }

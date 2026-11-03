@@ -136,10 +136,11 @@ async function searchEmployees(
 
   return rows.map((row) => {
     const status = row.deletedAt ? "inactive" : "active";
+    const left = !row.deletedAt && row.relievingDate != null;
     const subtitleParts = [row.company, row.designation].filter(Boolean);
     const metaParts = [
       row.employeeCode ?? undefined,
-      status === "active" ? "Active" : "Inactive",
+      left ? "Left" : status === "active" ? "Active" : "Inactive",
     ].filter(Boolean);
 
     return {
