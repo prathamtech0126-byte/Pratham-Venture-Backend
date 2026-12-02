@@ -12,6 +12,8 @@ import salarySlipsRoutes from "./routes/salarySlips.routes";
 import nocCertificatesRoutes from "./routes/nocCertificates.routes";
 import employmentVerificationLettersRoutes from "./routes/employmentVerificationLetters.routes";
 import jobDutyCertificatesRoutes from "./routes/jobDutyCertificates.routes";
+import certificatesRoutes from "./routes/certificates.routes";
+import publicVerificationRoutes from "./routes/publicVerification.routes";
 import appointmentLettersRoutes from "./routes/appointmentLetters.routes";
 import promotionLettersRoutes from "./routes/promotionLetters.routes";
 import engagementLettersRoutes from "./routes/engagementLetters.routes";
@@ -42,6 +44,10 @@ const allowedOrigins = [
   "https://www.aarogyapathwellnesscenter.in",  // ADD
   "https://dearstrangercafe.in",
   "https://www.dearstrangercafe.in",
+  "https://sompindia.org",
+  "https://www.sompindia.org",
+  "https://sompindia.in",
+  "https://www.sompindia.in",
 ];
 
 // Any localhost / 127.0.0.1 port is allowed during development
@@ -64,12 +70,18 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
+const contactRateMax = Math.max(
+  1,
+  parseInt(process.env.CONTACT_RATE_LIMIT_MAX || "10", 10) || 10
+);
+
 const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: contactRateMax,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many submissions from this IP, please try again later." },
+  skip: () => process.env.CONTACT_RATE_LIMIT_DISABLED === "1",
 });
 
 const loginLimiter = rateLimit({
@@ -82,6 +94,7 @@ const loginLimiter = rateLimit({
 
 // Public
 app.post("/api/contact", contactLimiter, createSubmission);
+app.use("/api/students", publicVerificationRoutes);
 
 // Auth
 app.use("/api/auth", loginLimiter, authRoutes);
@@ -93,6 +106,7 @@ app.use("/api/salary-slips", salarySlipsRoutes);
 app.use("/api/noc-certificates", nocCertificatesRoutes);
 app.use("/api/employment-verification-letters", employmentVerificationLettersRoutes);
 app.use("/api/job-duty-certificates", jobDutyCertificatesRoutes);
+app.use("/api/certificates", certificatesRoutes);
 app.use("/api/appointment-letters", appointmentLettersRoutes);
 app.use("/api/promotion-letters", promotionLettersRoutes);
 app.use("/api/engagement-letters", engagementLettersRoutes);

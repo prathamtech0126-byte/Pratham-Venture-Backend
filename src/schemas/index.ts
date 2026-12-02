@@ -34,6 +34,15 @@ export type {
 } from "./jobDutyCertificate.schema";
 
 export {
+  createCertificateSchema,
+  updateCertificateSchema,
+} from "./certificate.schema";
+export type {
+  CreateCertificateInput,
+  UpdateCertificateInput,
+} from "./certificate.schema";
+
+export {
   createAppointmentLetterSchema,
   updateAppointmentLetterSchema,
   salaryPaymentFrequencySchema,

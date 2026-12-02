@@ -1,0 +1,28 @@
+model Certificate {
+  id                 Int                 @id @default(autoincrement())
+  company            String
+  studentName        String
+  phoneNumber        String?
+  certificateNumber  String?
+  verificationCode   String?             @unique
+  courseName         String?
+  courseDescription  String?             @db.Text
+  trainingPeriod     String?
+  duration           String?
+  curriculumTitle    String?
+  curriculumIntro    String?             @db.Text
+  modules            Json?
+  certificateDate    DateTime?
+  contentMode        DocumentContentMode @default(TEMPLATE)
+  customContent      String?             @db.Text
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  deletedAt          DateTime?
+  workspace          Workspace           @default(ADMIN)
+
+  @@index([studentName])
+  @@index([certificateNumber])
+  @@index([phoneNumber])
+  @@index([deletedAt])
+  @@index([workspace, deletedAt])
+}

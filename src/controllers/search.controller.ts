@@ -94,6 +94,16 @@ function jobDutyCertificateWhere(terms: string[]) {
   ]);
 }
 
+function certificateWhere(terms: string[]) {
+  return buildTextOrWhere(terms, [
+    (term) => ({ studentName: { contains: term, mode: "insensitive" } }),
+    (term) => ({ phoneNumber: { contains: term, mode: "insensitive" } }),
+    (term) => ({ certificateNumber: { contains: term, mode: "insensitive" } }),
+    (term) => ({ courseName: { contains: term, mode: "insensitive" } }),
+    (term) => ({ company: { contains: term, mode: "insensitive" } }),
+  ]);
+}
+
 function appointmentLetterWhere(terms: string[]) {
   return buildTextOrWhere(terms, [
     (term) => ({ recipientName: { contains: term, mode: "insensitive" } }),
@@ -297,6 +307,37 @@ async function searchJobDutyCertificates(
   });
 }
 
+async function searchCertificates(
+  terms: string[],
+  recordStatus: ReturnType<typeof resolveRecordStatus>
+): Promise<SearchResultItem[]> {
+  const rows = await prisma.certificate.findMany({
+    where: {
+      ...recordStatusWhere(recordStatus!),
+      ...certificateWhere(terms),
+    },
+    orderBy: [{ deletedAt: "asc" }, { createdAt: "desc" }],
+    take: PER_TYPE_FETCH,
+  });
+
+  return rows.map((row) => {
+    const status = row.deletedAt ? "inactive" : "active";
+    const metaParts = [
+      row.certificateNumber,
+      status === "active" ? "Active" : "Inactive",
+    ].filter(Boolean);
+    return {
+      id: String(row.id),
+      type: "certificate" as const,
+      title: row.studentName,
+      subtitle: row.courseName ?? row.company,
+      meta: metaParts.join(" · ") || undefined,
+      url: `/certificate/create?id=${row.id}`,
+      status,
+    };
+  });
+}
+
 async function searchAppointmentLetters(
   terms: string[],
   recordStatus: ReturnType<typeof resolveRecordStatus>
@@ -400,6 +441,8 @@ const SEARCH_HANDLERS: Record<
     searchEmploymentVerificationLetters(terms, recordStatus),
   job_duty_certificate: (terms, _query, recordStatus) =>
     searchJobDutyCertificates(terms, recordStatus),
+  certificate: (terms, _query, recordStatus) =>
+    searchCertificates(terms, recordStatus),
   appointment_letter: (terms, _query, recordStatus) =>
     searchAppointmentLetters(terms, recordStatus),
   promotion_letter: (terms, _query, recordStatus) =>

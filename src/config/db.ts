@@ -11,6 +11,7 @@ const WORKSPACE_MODELS = new Set<string>([
   "NocCertificate",
   "EmploymentVerificationLetter",
   "JobDutyCertificate",
+  "Certificate",
   "AppointmentLetter",
   "PromotionLetter",
   "EngagementLetter",

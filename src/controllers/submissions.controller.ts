@@ -15,7 +15,18 @@ const siteSelect = { id: true, name: true, slug: true } as const;
 
 // PUBLIC — POST /api/contact
 export async function createSubmission(req: Request, res: Response) {
-  const parsed = contactSchema.safeParse(req.body);
+  // School site may send fullName; admin sites send name
+  const body = {
+    ...req.body,
+    name:
+      typeof req.body?.name === "string" && req.body.name.trim()
+        ? req.body.name
+        : typeof req.body?.fullName === "string"
+          ? req.body.fullName
+          : req.body?.name,
+  };
+
+  const parsed = contactSchema.safeParse(body);
   if (!parsed.success) {
     return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
   }
@@ -33,7 +44,9 @@ export async function createSubmission(req: Request, res: Response) {
 
   return res.status(201).json({
     success: true,
+    ok: true,
     id: submission.id,
+    enquiryId: String(submission.id),
     message: `Thank you, ${name}! Your message has been received. Our team will get back to you soon.`,
   });
 }
@@ -212,6 +225,8 @@ export async function getStats(req: AuthRequest, res: Response) {
     evlInactive,
     jdcActive,
     jdcInactive,
+    certActive,
+    certInactive,
     apptActive,
     apptInactive,
     promoActive,
@@ -239,6 +254,8 @@ export async function getStats(req: AuthRequest, res: Response) {
     prisma.employmentVerificationLetter.count({ where: { deletedAt: { not: null } } }),
     prisma.jobDutyCertificate.count({ where: { deletedAt: null } }),
     prisma.jobDutyCertificate.count({ where: { deletedAt: { not: null } } }),
+    prisma.certificate.count({ where: { deletedAt: null } }),
+    prisma.certificate.count({ where: { deletedAt: { not: null } } }),
     prisma.appointmentLetter.count({ where: { deletedAt: null } }),
     prisma.appointmentLetter.count({ where: { deletedAt: { not: null } } }),
     prisma.promotionLetter.count({ where: { deletedAt: null } }),
@@ -292,6 +309,11 @@ export async function getStats(req: AuthRequest, res: Response) {
       total: jdcActive + jdcInactive,
       active: jdcActive,
       inactive: jdcInactive,
+    },
+    certificates: {
+      total: certActive + certInactive,
+      active: certActive,
+      inactive: certInactive,
     },
     appointmentLetters: {
       total: apptActive + apptInactive,
