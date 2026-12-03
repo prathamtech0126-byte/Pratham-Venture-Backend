@@ -13,7 +13,8 @@
     "seed": "ts-node src/seed.ts",
     "seed:hr": "ts-node src/seedHrCompanies.ts",
     "create-user": "ts-node src/createUser.ts",
-    "test:contact": "CONTACT_RATE_LIMIT_DISABLED=1 node scripts/test-contact-security.mjs"
+    "test:contact": "CONTACT_RATE_LIMIT_DISABLED=1 node scripts/test-contact-security.mjs",
+    "import:smp-students": "ts-node scripts/import-smp-students.ts"
   },
   "prisma": {
     "schema": "src/prisma",

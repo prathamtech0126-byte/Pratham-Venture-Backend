@@ -1,0 +1,21 @@
+/// One row per public Verify attempt (success or not found).
+model CertificateVerificationLog {
+  id                 Int       @id @default(autoincrement())
+  certificateId      Int?
+  certificateNumber  String
+  success            Boolean
+  ipAddress          String?
+  userAgent          String?   @db.Text
+  deviceType         String?   // desktop | mobile | tablet | bot | unknown
+  browser            String?
+  os                 String?
+  acceptLanguage     String?
+  createdAt          DateTime  @default(now())
+
+  certificate        Certificate? @relation(fields: [certificateId], references: [id], onDelete: SetNull)
+
+  @@index([certificateId, createdAt])
+  @@index([certificateNumber])
+  @@index([createdAt])
+  @@index([ipAddress])
+}

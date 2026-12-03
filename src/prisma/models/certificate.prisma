@@ -20,6 +20,8 @@ model Certificate {
   deletedAt          DateTime?
   workspace          Workspace           @default(ADMIN)
 
+  verificationLogs   CertificateVerificationLog[]
+
   @@index([studentName])
   @@index([certificateNumber])
   @@index([phoneNumber])

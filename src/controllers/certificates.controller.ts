@@ -207,3 +207,54 @@ export async function deleteCertificate(req: Request, res: Response) {
   });
   return res.json({ success: true });
 }
+
+/** GET /api/certificates/:id/verification-logs — device / IP history for this cert */
+export async function listCertificateVerificationLogs(req: Request, res: Response) {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ error: "Invalid id" });
+  }
+
+  const certificate = await prisma.certificate.findUnique({ where: { id } });
+  if (!certificate) {
+    return res.status(404).json({ error: "Certificate not found" });
+  }
+
+  const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? "50"), 10) || 50));
+
+  const logs = await prisma.certificateVerificationLog.findMany({
+    where: {
+      OR: [
+        { certificateId: id },
+        ...(certificate.certificateNumber
+          ? [
+              {
+                certificateNumber: {
+                  equals: certificate.certificateNumber,
+                  mode: "insensitive" as const,
+                },
+              },
+            ]
+          : []),
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+  });
+
+  return res.json({
+    data: logs.map((log) => ({
+      id: String(log.id),
+      certificateId: log.certificateId != null ? String(log.certificateId) : null,
+      certificateNumber: log.certificateNumber,
+      success: log.success,
+      ipAddress: log.ipAddress,
+      userAgent: log.userAgent,
+      deviceType: log.deviceType,
+      browser: log.browser,
+      os: log.os,
+      acceptLanguage: log.acceptLanguage,
+      createdAt: log.createdAt.toISOString(),
+    })),
+  });
+}

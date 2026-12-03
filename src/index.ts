@@ -29,6 +29,9 @@ import { requireAuth, requireRole } from "./middleware/auth.middleware";
 import { createSubmission, getStats, listSites } from "./controllers/submissions.controller";
 
 const app = express();
+// Coolify / reverse proxies: needed so verification logs get the real client IP
+app.set("trust proxy", 1);
+
 const allowedOrigins = [
   "https://admin.inklinedigitalsolution.in",
   "http://admin.inklinedigitalsolution.in",

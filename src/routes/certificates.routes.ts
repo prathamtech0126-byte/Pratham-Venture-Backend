@@ -6,6 +6,7 @@ import {
   getCertificate,
   updateCertificate,
   deleteCertificate,
+  listCertificateVerificationLogs,
 } from "../controllers/certificates.controller";
 
 const router = Router();
@@ -14,6 +15,7 @@ router.use(requireAuth);
 
 router.post("/", createCertificate);
 router.get("/", listCertificates);
+router.get("/:id/verification-logs", listCertificateVerificationLogs);
 router.get("/:id", getCertificate);
 router.patch("/:id", updateCertificate);
 router.delete("/:id", deleteCertificate);
