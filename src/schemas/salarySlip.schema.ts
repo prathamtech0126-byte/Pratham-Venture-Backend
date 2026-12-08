@@ -3,13 +3,23 @@ import { employeeRefIdField, money, monthSchema, optionalIsoDate, restoreField }
 
 const optionalText = z.string().max(200).optional().nullable();
 
+/** Leave / LOP / paid days: whole or half days (0.5 = half-day leave). */
+const halfDays = z
+  .number()
+  .nonnegative()
+  .refine((v) => Number.isInteger(v * 2), { message: "Use whole or half days (e.g. 1.5)" });
+
 /** Extra employee / leave details printed by the "Pratham format" payslip. */
 const prathamFormatFields = {
   fatherName: optionalText,
   gender: z.string().max(20).optional().nullable(),
   dateOfBirth: optionalIsoDate,
   pan: z.string().max(20).optional().nullable(),
-  aadhaar: z.string().max(20).optional().nullable(),
+  aadhaar: z
+    .string()
+    .regex(/^\d{12}$/, "Aadhaar number must be exactly 12 digits")
+    .optional()
+    .nullable(),
   shift: z.string().max(50).optional().nullable(),
   location: z.string().max(100).optional().nullable(),
   weekOffs: z.number().int().nonnegative().optional().nullable(),
@@ -36,9 +46,9 @@ export const createSalarySlipSchema = z.object({
   tds: money.optional().default(0),
   otherDeduction: money.optional().default(0),
   workingDays: z.number().int().nonnegative().optional().default(0),
-  leaves: z.number().int().nonnegative().optional().default(0),
-  lopDays: z.number().int().nonnegative().optional().default(0),
-  paidDays: z.number().int().nonnegative().optional().default(0),
+  leaves: halfDays.optional().default(0),
+  lopDays: halfDays.optional().default(0),
+  paidDays: halfDays.optional().default(0),
   uan: z.string().max(50).optional().nullable(),
   pfNumber: z.string().max(50).optional().nullable(),
   esiNumber: z.string().max(50).optional().nullable(),
@@ -64,9 +74,9 @@ export const updateSalarySlipSchema = z.object({
   tds: money.optional(),
   otherDeduction: money.optional(),
   workingDays: z.number().int().nonnegative().optional(),
-  leaves: z.number().int().nonnegative().optional(),
-  lopDays: z.number().int().nonnegative().optional(),
-  paidDays: z.number().int().nonnegative().optional(),
+  leaves: halfDays.optional(),
+  lopDays: halfDays.optional(),
+  paidDays: halfDays.optional(),
   uan: z.string().max(50).optional().nullable(),
   pfNumber: z.string().max(50).optional().nullable(),
   esiNumber: z.string().max(50).optional().nullable(),

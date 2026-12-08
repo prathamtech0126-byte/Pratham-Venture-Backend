@@ -15,9 +15,10 @@ model SalarySlip {
   tds            Float     @default(0)
   otherDeduction Float     @default(0)
   workingDays    Int       @default(0)
-  leaves         Int       @default(0)
-  lopDays        Int       @default(0)
-  paidDays       Int       @default(0)
+  /// Whole or half days (0.5 = half-day leave)
+  leaves         Float     @default(0)
+  lopDays        Float     @default(0)
+  paidDays       Float     @default(0)
   uan            String?
   pfNumber       String?
   esiNumber      String?
