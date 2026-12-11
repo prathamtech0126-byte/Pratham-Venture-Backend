@@ -21,6 +21,11 @@ model OfferLetter {
   contactEmail      String?
   /// Company named in the letter text (sample: "Pratham International" even on the Parallax letterhead)
   letterCompanyName String?
+  /// "Mr." / "Ms." / "Mrs." — blank prints "Mr./Ms."
+  salutation        String?
+  reportingManager  String?
+  /// Legal employer named in the letter; blank follows the selected company
+  employerName      String?
   contentMode       DocumentContentMode @default(TEMPLATE)
   customContent     String?             @db.Text
   employeeRefId     Int?
